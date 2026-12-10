@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ShopLedger Pro — Cloud Inventory & P&L Portal</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <!-- AUTHENTICATION SECTION -->
+    <div id="authSection" class="auth-wrapper">
+      <div class="brand-badge">ShopLedger Pro &bull; Cloud Sync</div>
+      <h1 class="auth-title">Shop Owner Portal</h1>
+      <p class="auth-subtitle">
+        Sign in to manage purchases, track sales &amp; discounts, and sync your data with Supabase.
+      </p>
+
+      <div id="authTabsWrap" class="auth-tabs">
+        <button id="loginTabBtn" class="active" type="button">Login</button>
+        <button id="registerTabBtn" type="button">Register Shop</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">Email Address</label>
+          <input id="loginEmail" type="email" required placeholder="owner@myshop.com" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" required placeholder="Enter password" />
+        </div>
+        <button id="loginSubmitBtn" class="btn btn-primary" type="submit">Open Shop Dashboard &rarr;</button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" style="display: none;">
+        <div class="form-group">
+          <label for="regShopName">Shop Name</label>
+          <input id="regShopName" type="text" required placeholder="e.g., Sunrise Mart" />
+        </div>
+        <div class="form-group">
+          <label for="regOwnerName">Owner Full Name</label>
+          <input id="regOwnerName" type="text" required placeholder="e.g., Ramesh Sharma" />
+        </div>
+        <div class="form-group">
+          <label for="regEmail">Real Email Address (OTP will be sent here)</label>
+          <input id="regEmail" type="email" required placeholder="owner@gmail.com" />
+        </div>
+        <div class="form-group">
+          <label for="regPassword">Create Strong Password</label>
+          <input id="regPassword" type="password" required minlength="8" placeholder="Min 8 chars, A-Z, a-z, 0-9 & symbol" />
+          <div id="passwordChecklist" style="font-size: 0.78rem; margin-top: 6px; line-height: 1.5; color: #64748b;">
+            <div id="pwLen">&#9675; At least 8 characters</div>
+            <div id="pwUpper">&#9675; One uppercase letter (A–Z)</div>
+            <div id="pwLower">&#9675; One lowercase letter (a–z)</div>
+            <div id="pwNum">&#9675; One number (0–9)</div>
+            <div id="pwSym">&#9675; One special character (!@#$%^&amp;*)</div>
+          </div>
+        </div>
+        <button id="regSubmitBtn" class="btn btn-primary" type="submit">Send Verification OTP &rarr;</button>
+      </form>
+
+      <!-- Email OTP Verification Form -->
+      <form id="otpForm" style="display: none;">
+        <div class="form-group">
+          <label for="otpCodeInput">Enter 8-Digit Email OTP</label>
+          <p id="otpSentHint" style="font-size: 0.85rem; color: #475569; margin-bottom: 8px;">
+            We sent an 8-digit verification code to your email.
+          </p>
+          <input
+            id="otpCodeInput"
+            type="text"
+            inputmode="numeric"
+            pattern="[0-9]{6,8}"
+            maxlength="8"
+            required
+            placeholder="e.g., 48291034"
+            style="letter-spacing: 5px; font-size: 1.25rem; font-weight: 700; text-align: center;"
+          />
+        </div>
+        <button id="verifyOtpBtn" class="btn btn-primary" type="submit">Verify Email &amp; Open Shop &rarr;</button>
+        <div style="display: flex; justify-content: space-between; margin-top: 10px; gap: 8px;">
+          <button id="resendOtpBtn" class="btn btn-secondary" type="button" style="flex: 1;">Resend OTP</button>
+          <button id="backToRegisterBtn" class="btn btn-secondary" type="button" style="flex: 1;">Change Email</button>
+        </div>
+      </form>
+
+      <div id="authMessage" class="msg"></div>
+    </div>
+
+    <!-- DASHBOARD SECTION -->
+    <div id="dashboard">
+      <!-- ADMIN ACTIVE SHOP CONTROL BAR (SHOWN WHEN MANAGING ANOTHER SHOP) -->
+      <div
+        id="adminControlBanner"
+        style="display: none; background: #1e293b; color: #fff; padding: 12px 18px; border-radius: 12px; margin-bottom: 14px; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;"
+      >
+        <div>
+          <span class="badge badge-stock" style="margin-right: 8px;">Admin Control Mode</span>
+          <strong id="adminManagingText">Managing Shop</strong>
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button id="backToAdminListBtn" class="btn btn-secondary" type="button" style="padding: 6px 12px; font-size: 0.85rem;">
+            &larr; All Shopkeepers
+          </button>
+          <button id="returnOwnShopBtn" class="btn btn-accent" type="button" style="padding: 6px 12px; font-size: 0.85rem;">
+            Return to My Own Shop
+          </button>
+        </div>
+      </div>
+
+      <header class="animate-view">
+        <div class="shop-identity">
+          <div id="shopAvatar" class="shop-avatar">S</div>
+          <div class="shop-meta">
+            <h1 id="shopTitle" class="shop-title">Shop Name</h1>
+            <p id="ownerSubtitle">Logged in as Owner</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span id="adminRoleBadge" class="badge badge-stock" style="display: none;">&#128081; Master Admin</span>
+          <span id="syncStatus" class="badge badge-profit">&#9729; Synced</span>
+          <button id="printReportBtn" class="btn btn-secondary" type="button">Print Report</button>
+          <button id="logoutBtn" class="btn btn-secondary" type="button">Logout</button>
+        </div>
+      </header>
+
+      <!-- MAIN NAVIGATION OPTIONS -->
+      <nav class="nav-hub animate-view" aria-label="Workspace Sections">
+        <button type="button" class="nav-card active" data-tab="buying">
+          <div class="nav-icon">&#128230;</div>
+          <div class="nav-info">
+            <strong>Purchase Ledger</strong>
+            <span>Add stock, units &amp; buying cost</span>
+          </div>
+          <span class="nav-pill" id="navBuyCount">1 item</span>
+        </button>
+
+        <button type="button" class="nav-card" data-tab="selling">
+          <div class="nav-icon">&#128176;</div>
+          <div class="nav-info">
+            <strong>Sales &amp; Discounts</strong>
+            <span>Record regular &amp; discounted sales</span>
+          </div>
+          <span class="nav-pill" id="navSoldCount">0 sold</span>
+        </button>
+
+        <button type="button" class="nav-card" data-tab="summary">
+          <div class="nav-icon">&#128202;</div>
+          <div class="nav-info">
+            <strong>Business Overview</strong>
+            <span>Complete report, stock &amp; P/L</span>
+          </div>
+          <span class="nav-pill" id="navPnlBadge">0.00</span>
+        </button>
+
+        <!-- MASTER ADMIN TAB (VISIBLE ONLY TO ADMINS) -->
+        <button type="button" class="nav-card" id="adminNavCard" data-tab="admin" style="display: none;">
+          <div class="nav-icon">&#128101;</div>
+          <div class="nav-info">
+            <strong>All Shopkeepers</strong>
+            <span>Full access to every shop</span>
+          </div>
+          <span class="nav-pill" id="navAdminShopCount">0 shops</span>
+        </button>
+      </nav>
+
+      <!-- OPTION 1: PURCHASE LEDGER (BUYING) -->
+      <div id="panel-buying" class="tab-panel active">
+        <section class="section-card">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Purchase Ledger (Stock Entry)</h2>
+              <p class="section-subtitle">
+                Enter product names, bought quantity, unit (<strong>kg</strong>, <strong>pcs</strong>, etc.), and per-unit buying cost. Everything saves to Supabase automatically.
+              </p>
+            </div>
+            <div class="section-actions">
+              <button id="addBuyRowBtn" class="btn btn-secondary" type="button">+ Add New Product</button>
+              <button id="goToSellingBtn" class="btn btn-accent" type="button">Proceed to Sales &rarr;</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 4%;">#</th>
+                  <th style="width: 28%;">Particular (Product Name)</th>
+                  <th style="width: 12%;" class="num">Bought Qty</th>
+                  <th style="width: 14%;">Unit (kg / pcs)</th>
+                  <th style="width: 19%;" class="num">Buying Price (Per Unit)</th>
+                  <th style="width: 15%;" class="num">Total Buying Cost</th>
+                  <th style="width: 8%;">Action</th>
+                </tr>
+              </thead>
+              <tbody id="buyingTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- OPTION 2: SALES & DISCOUNTS (SELLING) -->
+      <div id="panel-selling" class="tab-panel">
+        <section class="section-card">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Sales &amp; Discount Counter</h2>
+              <p class="section-subtitle">
+                Set your fixed <strong>Sell / Unit</strong> price. Record units sold at regular price, or enter any quantity sold at a lower <strong>Discounted Price</strong>.
+              </p>
+            </div>
+            <div class="section-actions">
+              <button id="markAllSoldBtn" class="btn btn-secondary" type="button">Mark All Remaining Sold</button>
+              <button id="goToSummaryBtn" class="btn btn-accent" type="button">View Profit Summary &rarr;</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="sellingTable">
+              <thead>
+                <tr>
+                  <th style="width: 3%;">#</th>
+                  <th style="width: 15%;">Particular</th>
+                  <th style="width: 8%;" class="num">Bought</th>
+                  <th style="width: 9%;" class="num">Buy / Unit</th>
+                  <th style="width: 12%;" class="num">Fixed Sell / Unit</th>
+                  <th style="width: 14%;" class="num">Regular Sold</th>
+                  <th style="width: 18%;">Discounted Sale (Qty &amp; Lower Price)</th>
+                  <th style="width: 8%;" class="num">Left</th>
+                  <th style="width: 13%;" class="num">Total Sold &amp; P/L</th>
+                </tr>
+              </thead>
+              <tbody id="sellingTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- OPTION 3: BUSINESS OVERVIEW (SUMMARY) -->
+      <div id="panel-summary" class="tab-panel">
+        <div class="summary-grid">
+          <div class="stat-card buy">
+            <span>Total Buying Cost</span>
+            <strong id="totalBuyingDisplay">0.00</strong>
+            <small>All purchased inventory</small>
+          </div>
+          <div class="stat-card sell">
+            <span>Total Selling Revenue</span>
+            <strong id="totalSellingDisplay">0.00</strong>
+            <small>Regular + discounted sales</small>
+          </div>
+          <div class="stat-card disc">
+            <span>Total Discount Given</span>
+            <strong id="totalDiscountDisplay" class="disc-text">0.00</strong>
+            <small>Reduced from fixed sell price</small>
+          </div>
+          <div class="stat-card stock">
+            <span>Unsold Stock Value</span>
+            <strong id="unsoldValueDisplay">0.00</strong>
+            <small>Remaining stock at buy price</small>
+          </div>
+          <div class="stat-card pnl">
+            <span>Realized Profit / Loss</span>
+            <strong id="netPnLDisplay">0.00</strong>
+            <small>Net margin on sold items</small>
+          </div>
+        </div>
+
+        <section class="section-card">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Complete Product &amp; Profit/Loss Report</h2>
+              <p class="section-subtitle">
+                Full breakdown of every item's purchase cost, regular &amp; discounted sales, remaining inventory, and net profit/loss.
+              </p>
+            </div>
+            <div class="section-actions">
+              <button id="exportCsvBtn" class="btn btn-secondary" type="button">&#128229; Export CSV</button>
+              <button id="summaryPrintBtn" class="btn btn-accent" type="button">&#128424; Print Full Sheet</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="summaryFullTable">
+              <thead>
+                <tr>
+                  <th style="width: 3%;">#</th>
+                  <th style="width: 15%;">Particular</th>
+                  <th style="width: 6%;">Unit</th>
+                  <th style="width: 8%;" class="num">Bought</th>
+                  <th style="width: 9%;" class="num">Buy / Unit</th>
+                  <th style="width: 10%;" class="num">Total Buy Cost</th>
+                  <th style="width: 9%;" class="num">Sell / Unit</th>
+                  <th style="width: 8%;" class="num">Reg. Sold</th>
+                  <th style="width: 12%;" class="num">Disc. Sold</th>
+                  <th style="width: 8%;" class="num">Left</th>
+                  <th style="width: 12%;" class="num">Revenue &amp; P/L</th>
+                </tr>
+              </thead>
+              <tbody id="summaryTableBody"></tbody>
+              <tfoot id="summaryTableFoot"></tfoot>
+            </table>
+          </div>
+        </section>
+
+        <div class="insights-grid">
+          <section class="section-card no-bottom-margin">
+            <h3 class="card-heading">Financial Breakdown</h3>
+            <div class="bar-group">
+              <div class="bar-label">
+                <span>Cost of Goods Sold</span>
+                <span id="barCostText">0.00</span>
+              </div>
+              <div class="bar-track">
+                <div id="barCostFill" class="bar-fill cost"></div>
+              </div>
+            </div>
+
+            <div class="bar-group">
+              <div class="bar-label">
+                <span>Total Sales Revenue</span>
+                <span id="barRevText">0.00</span>
+              </div>
+              <div class="bar-track">
+                <div id="barRevFill" class="bar-fill rev"></div>
+              </div>
+            </div>
+
+            <div class="bar-group no-bottom-margin">
+              <div class="bar-label">
+                <span>Total Discounts Given</span>
+                <span id="barDiscText">0.00</span>
+              </div>
+              <div class="bar-track">
+                <div id="barDiscFill" class="bar-fill disc"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="section-card no-bottom-margin">
+            <h3 class="card-heading">Quick Product Profit Ranking</h3>
+            <ul id="productSummaryList" class="breakdown-list"></ul>
+          </section>
+        </div>
+      </div>
+
+      <!-- OPTION 4: MASTER ADMIN DIRECTORY (COMPLETE ACCESS TO ALL SHOPS) -->
+      <div id="panel-admin" class="tab-panel">
+        <div class="summary-grid">
+          <div class="stat-card buy">
+            <span>Registered Shopkeepers</span>
+            <strong id="adminTotalShops">0</strong>
+            <small>Active customer accounts</small>
+          </div>
+          <div class="stat-card stock">
+            <span>Total Platform Inventory</span>
+            <strong id="adminTotalBuy">0.00</strong>
+            <small>Combined stock purchases</small>
+          </div>
+          <div class="stat-card sell">
+            <span>Combined Shop Sales</span>
+            <strong id="adminTotalRev">0.00</strong>
+            <small>Total revenue across all shops</small>
+          </div>
+          <div class="stat-card pnl">
+            <span>Combined Net Profit</span>
+            <strong id="adminTotalPnL">0.00</strong>
+            <small>Realized margin across network</small>
+          </div>
+        </div>
+
+        <section class="section-card">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Master Admin — All Shopkeepers Control Center</h2>
+              <p class="section-subtitle">
+                Click <strong>Open Full Shop</strong> to directly edit any shopkeeper's Purchase Ledger, Sales, Discounts &amp; P/L, or edit their profile &amp; role below.
+              </p>
+            </div>
+            <div class="section-actions">
+              <input id="adminSearchInput" type="search" placeholder="Search shop, owner, or email..." style="padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1;" />
+              <button id="adminRefreshBtn" class="btn btn-secondary" type="button">&#8635; Refresh</button>
+              <button id="adminExportCsvBtn" class="btn btn-accent" type="button">&#128229; Export All Shops CSV</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 3%;">#</th>
+                  <th style="width: 17%;">Shop Name</th>
+                  <th style="width: 14%;">Owner Name</th>
+                  <th style="width: 17%;">Email</th>
+                  <th style="width: 6%;" class="num">Items</th>
+                  <th style="width: 11%;" class="num">Total Sales</th>
+                  <th style="width: 10%;" class="num">Net P/L</th>
+                  <th style="width: 22%;">Full Admin Controls</th>
+                </tr>
+              </thead>
+              <tbody id="adminShopsTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- EDIT SHOPKEEPER PROFILE & ROLE PANEL -->
+        <section id="adminEditProfileCard" class="section-card" style="display: none;">
+          <div class="section-header">
+            <div>
+              <h2 class="section-title">Edit Shopkeeper Profile &amp; Permissions</h2>
+              <p id="adminEditEmailHint" class="section-subtitle">Update shop details or admin privileges</p>
+            </div>
+            <div class="section-actions">
+              <button id="closeAdminEditBtn" class="btn btn-secondary" type="button">Cancel &times;</button>
+            </div>
+          </div>
+
+          <form id="adminEditProfileForm" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="editShopNameInput">Shop Name</label>
+              <input id="editShopNameInput" type="text" required />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="editOwnerNameInput">Owner Full Name</label>
+              <input id="editOwnerNameInput" type="text" required />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label for="editRoleSelect">Account Role</label>
+              <select id="editRoleSelect" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
+                <option value="false">Shopkeeper (Own Shop Only)</option>
+                <option value="true">Master Admin (Full Access to All Shops)</option>
+              </select>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="submit" class="btn btn-primary" style="flex: 1;">Save Changes</button>
+              <button type="button" id="adminDeleteShopBtn" class="btn btn-danger-sm" style="padding: 10px 14px;">Delete Shop</button>
+            </div>
+          </form>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Supabase JS Client SDK -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
